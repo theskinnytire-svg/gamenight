@@ -1,0 +1,2259 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0820" />
+  <title>Family Game Night Scorekeeper</title>
+  <style>
+    :root{
+      --bg:#07061a;
+      --bg2:#0b0820;
+      --card:rgba(255,255,255,.06);
+      --card2:rgba(255,255,255,.09);
+      --stroke:rgba(255,255,255,.14);
+      --stroke2:rgba(255,255,255,.22);
+      --txt:rgba(255,255,255,.92);
+      --muted:rgba(255,255,255,.68);
+      --muted2:rgba(255,255,255,.52);
+
+      --pink:#ff3bd4;
+      --blue:#27b4ff;
+      --purple:#9a5cff;
+      --teal:#2ef7c6;
+      --amber:#ffd33d;
+
+      --glowPink: 0 0 14px rgba(255,59,212,.42), 0 0 32px rgba(255,59,212,.18);
+      --glowBlue: 0 0 14px rgba(39,180,255,.42), 0 0 32px rgba(39,180,255,.18);
+      --glowTeal: 0 0 14px rgba(46,247,198,.42), 0 0 32px rgba(46,247,198,.18);
+
+      --radius:18px;
+      --radiusSm:14px;
+      --shadow: 0 18px 50px rgba(0,0,0,.55);
+      --safeTop: env(safe-area-inset-top, 0px);
+      --safeBot: env(safe-area-inset-bottom, 0px);
+    }
+
+    *{ box-sizing:border-box; -webkit-tap-highlight-color: transparent; }
+    html,body{ height:100%; }
+    body{
+      margin:0;
+      color:var(--txt);
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      background:
+        radial-gradient(1200px 600px at 18% 18%, rgba(255,59,212,.18), transparent 60%),
+        radial-gradient(1100px 700px at 82% 30%, rgba(39,180,255,.16), transparent 62%),
+        radial-gradient(900px 700px at 55% 88%, rgba(46,247,198,.12), transparent 62%),
+        linear-gradient(180deg, var(--bg2), var(--bg));
+      overflow-x:hidden;
+    }
+
+    /* Subtle roller-rink grid + laser lines */
+    .bgfx{
+      position:fixed; inset:0;
+      pointer-events:none;
+      opacity:.85;
+      background:
+        linear-gradient(transparent 92%, rgba(255,255,255,.04) 92%, rgba(255,255,255,.04) 94%, transparent 94%) 0 0/100% 64px,
+        linear-gradient(90deg, transparent 92%, rgba(255,255,255,.035) 92%, rgba(255,255,255,.035) 94%, transparent 94%) 0 0/64px 100%;
+      mask-image: radial-gradient(800px 600px at 50% 30%, rgba(0,0,0,1), rgba(0,0,0,.55) 55%, rgba(0,0,0,0) 100%);
+      filter: saturate(1.05);
+    }
+    .lasers{
+      position:fixed; inset:-20% -20%;
+      pointer-events:none;
+      opacity:.38;
+      background:
+        linear-gradient(16deg, rgba(255,59,212,.0) 0%, rgba(255,59,212,.18) 35%, rgba(255,59,212,.0) 70%),
+        linear-gradient(-18deg, rgba(39,180,255,.0) 0%, rgba(39,180,255,.16) 38%, rgba(39,180,255,.0) 75%),
+        linear-gradient(8deg, rgba(46,247,198,.0) 0%, rgba(46,247,198,.12) 45%, rgba(46,247,198,.0) 88%);
+      transform: rotate(-3deg);
+      animation: drift 10s ease-in-out infinite alternate;
+    }
+    @keyframes drift{
+      from{ transform: translate3d(-10px,-8px,0) rotate(-3deg); }
+      to{ transform: translate3d(14px,10px,0) rotate(1deg); }
+    }
+
+    .app{
+      position:relative;
+      min-height:100%;
+      padding-top: calc(var(--safeTop) + 10px);
+      padding-bottom: calc(var(--safeBot) + 14px);
+    }
+
+    header{
+      position:sticky;
+      top:0;
+      z-index:10;
+      padding: 10px 14px 10px;
+      background: linear-gradient(180deg, rgba(11,8,32,.92), rgba(11,8,32,.62));
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(255,255,255,.08);
+    }
+    .brandRow{
+      display:flex; align-items:center; justify-content:space-between;
+      gap:10px;
+      margin-bottom:10px;
+    }
+    .logo{
+      display:flex; align-items:center; gap:10px;
+    }
+    .badge{
+      display:inline-flex; align-items:center; gap:8px;
+      padding:10px 12px;
+      border-radius:999px;
+      background: rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.10);
+      box-shadow: var(--shadow);
+    }
+    .spark{
+      width:12px; height:12px; border-radius:4px;
+      background: linear-gradient(135deg, var(--pink), var(--blue));
+      box-shadow: var(--glowPink);
+    }
+    .titleWrap{ display:flex; flex-direction:column; line-height:1.05; }
+    .title{
+      font-weight:900;
+      letter-spacing:.4px;
+      font-size:16px;
+      text-transform:uppercase;
+    }
+    .subtitle{
+      font-size:12px;
+      color:var(--muted);
+      letter-spacing:.2px;
+      margin-top:2px;
+    }
+
+    .topActions{
+      display:flex; gap:10px;
+    }
+
+    .tabs{
+      display:flex;
+      gap:10px;
+    }
+    .tabBtn{
+      flex:1;
+      padding:12px 10px;
+      border-radius:14px;
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.05);
+      color:var(--txt);
+      font-weight:800;
+      font-size:12px;
+      letter-spacing:.2px;
+      text-transform:uppercase;
+      display:flex; align-items:center; justify-content:center; gap:8px;
+      transition: transform .12s ease, background .2s ease, border-color .2s ease;
+      user-select:none;
+    }
+    .tabBtn:active{ transform: scale(.98); }
+    .tabBtn.active{
+      background: linear-gradient(135deg, rgba(255,59,212,.18), rgba(39,180,255,.14));
+      border-color: rgba(255,255,255,.22);
+      box-shadow: 0 0 0 1px rgba(255,59,212,.12), 0 0 0 1px rgba(39,180,255,.12);
+    }
+    .tabIcon{
+      width:16px; height:16px;
+      opacity:.92;
+      filter: drop-shadow(0 0 8px rgba(255,59,212,.18));
+    }
+
+    main{
+      padding: 14px 14px 6px;
+      max-width: 720px;
+      margin:0 auto;
+    }
+
+    .view{
+      display:none;
+      animation: pop .18s ease-out;
+    }
+    .view.active{ display:block; }
+    @keyframes pop{
+      from{ opacity:0; transform: translate3d(0,6px,0); }
+      to{ opacity:1; transform: translate3d(0,0,0); }
+    }
+
+    .sectionHead{
+      display:flex; align-items:flex-end; justify-content:space-between;
+      gap:12px;
+      margin: 10px 2px 10px;
+    }
+    .h1{
+      font-size:16px;
+      font-weight:950;
+      letter-spacing:.4px;
+      text-transform:uppercase;
+      margin:0;
+    }
+    .hint{
+      margin:0;
+      color:var(--muted);
+      font-size:12px;
+      line-height:1.25;
+      max-width: 50ch;
+    }
+
+    .cards{
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+    }
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.045));
+      border:1px solid rgba(255,255,255,.10);
+      border-radius: var(--radius);
+      box-shadow: 0 14px 40px rgba(0,0,0,.35);
+      overflow:hidden;
+    }
+    .cardInner{ padding:14px; }
+    .row{ display:flex; gap:12px; align-items:center; }
+    .col{ display:flex; flex-direction:column; gap:8px; }
+
+    .pillRow{ display:flex; flex-wrap:wrap; gap:10px; margin-top:10px; }
+    .pill{
+      display:inline-flex; align-items:center; gap:8px;
+      padding:10px 12px;
+      border-radius:999px;
+      background: rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.10);
+      color:var(--txt);
+      font-weight:800;
+      font-size:12px;
+    }
+    .pill .num{ color:var(--amber); text-shadow: 0 0 12px rgba(255,211,61,.22); }
+    .pill .dot{
+      width:8px; height:8px; border-radius:99px;
+      background: var(--teal);
+      box-shadow: var(--glowTeal);
+    }
+
+    .btnRow{ display:flex; gap:10px; flex-wrap:wrap; }
+    .btn{
+      appearance:none;
+      border:none;
+      cursor:pointer;
+      padding: 12px 14px;
+      border-radius: 16px;
+      font-weight:950;
+      letter-spacing:.25px;
+      text-transform:uppercase;
+      font-size:12px;
+      color: var(--txt);
+      background: rgba(255,255,255,.08);
+      border:1px solid rgba(255,255,255,.14);
+      transition: transform .12s ease, filter .2s ease, background .2s ease;
+      user-select:none;
+      display:inline-flex; align-items:center; gap:10px; justify-content:center;
+      min-height: 46px;
+      flex: 1 1 auto;
+    }
+    .btn:active{ transform: scale(.98); }
+    .btn.primary{
+      background: linear-gradient(135deg, rgba(255,59,212,.24), rgba(39,180,255,.20));
+      border-color: rgba(255,255,255,.22);
+      box-shadow: var(--glowPink), var(--glowBlue);
+    }
+    .btn.teal{
+      background: linear-gradient(135deg, rgba(46,247,198,.22), rgba(39,180,255,.16));
+      border-color: rgba(255,255,255,.22);
+      box-shadow: var(--glowTeal);
+    }
+    .btn.danger{
+      background: linear-gradient(135deg, rgba(255,59,212,.22), rgba(154,92,255,.18));
+      border-color: rgba(255,255,255,.20);
+    }
+    .btn.ghost{
+      background: rgba(255,255,255,.04);
+      border-color: rgba(255,255,255,.10);
+      color: var(--muted);
+      font-weight:900;
+    }
+    .btn.small{
+      min-height: 40px;
+      padding: 10px 12px;
+      font-size: 11px;
+      border-radius: 14px;
+      flex: 0 0 auto;
+    }
+
+    .divider{
+      height:1px;
+      background: rgba(255,255,255,.10);
+      margin: 12px 0;
+    }
+
+    /* Inputs */
+    .field{
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+      margin-top:10px;
+    }
+    label{
+      font-size:12px;
+      color: var(--muted);
+      font-weight:800;
+      letter-spacing:.2px;
+      text-transform:uppercase;
+    }
+    input[type="text"], input[type="number"], textarea, select{
+      width:100%;
+      border-radius: 16px;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(0,0,0,.22);
+      color: var(--txt);
+      padding: 12px 12px;
+      font-size: 15px;
+      outline:none;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.03);
+    }
+    textarea{ min-height: 90px; resize: vertical; }
+    input::placeholder, textarea::placeholder{ color: rgba(255,255,255,.35); }
+    select{
+      padding-right: 40px;
+      background-image:
+        linear-gradient(45deg, transparent 50%, rgba(255,255,255,.7) 50%),
+        linear-gradient(135deg, rgba(255,255,255,.7) 50%, transparent 50%);
+      background-position:
+        calc(100% - 18px) 50%,
+        calc(100% - 12px) 50%;
+      background-size: 6px 6px, 6px 6px;
+      background-repeat: no-repeat;
+      appearance:none;
+    }
+
+    .toggle{
+      display:flex; align-items:center; justify-content:space-between;
+      gap:10px;
+      padding: 12px 12px;
+      border-radius: 16px;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.05);
+    }
+    .toggle .left{
+      display:flex; flex-direction:column; gap:2px;
+    }
+    .toggle .tTitle{
+      font-weight:950;
+      letter-spacing:.25px;
+      text-transform:uppercase;
+      font-size:12px;
+    }
+    .toggle .tSub{
+      font-size:12px;
+      color:var(--muted);
+    }
+    .switch{
+      width: 54px; height: 32px;
+      border-radius: 999px;
+      position:relative;
+      background: rgba(255,255,255,.12);
+      border:1px solid rgba(255,255,255,.16);
+      flex:0 0 auto;
+      cursor:pointer;
+    }
+    .switch::after{
+      content:"";
+      position:absolute;
+      top:50%; left:4px;
+      width: 24px; height: 24px;
+      transform: translateY(-50%);
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(255,255,255,.9), rgba(255,255,255,.6));
+      box-shadow: 0 8px 22px rgba(0,0,0,.35);
+      transition: left .16s ease, filter .16s ease;
+    }
+    .switch.on{
+      background: rgba(46,247,198,.16);
+      border-color: rgba(46,247,198,.34);
+      box-shadow: var(--glowTeal);
+    }
+    .switch.on::after{ left: 26px; }
+
+    /* Leaderboard */
+    .lbRow{
+      display:flex; align-items:center; justify-content:space-between;
+      gap:12px;
+      padding: 12px;
+      border-radius: 16px;
+      background: rgba(255,255,255,.05);
+      border:1px solid rgba(255,255,255,.10);
+    }
+    .rank{
+      width:34px; height:34px;
+      border-radius: 14px;
+      display:grid; place-items:center;
+      font-weight:950;
+      background: linear-gradient(135deg, rgba(255,59,212,.18), rgba(39,180,255,.14));
+      border:1px solid rgba(255,255,255,.18);
+      box-shadow: 0 0 0 1px rgba(255,59,212,.08), 0 0 0 1px rgba(39,180,255,.06);
+      flex:0 0 auto;
+    }
+    .avatar{
+      width:42px; height:42px;
+      border-radius: 16px;
+      display:grid; place-items:center;
+      background: rgba(0,0,0,.22);
+      border:1px solid rgba(255,255,255,.12);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.04);
+      overflow:hidden;
+      flex:0 0 auto;
+    }
+    .avatar svg{ width:42px; height:42px; display:block; }
+    .nameBlock{ min-width:0; }
+    .pName{
+      font-weight:950;
+      font-size:14px;
+      letter-spacing:.2px;
+      white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    }
+    .pMeta{
+      margin-top:2px;
+      display:flex; gap:10px; flex-wrap:wrap;
+      font-size:12px; color:var(--muted);
+    }
+    .stat{
+      display:inline-flex; align-items:center; gap:6px;
+      padding:6px 8px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.05);
+      border:1px solid rgba(255,255,255,.10);
+    }
+    .stat strong{ color:var(--txt); }
+    .trophy{
+      width:14px; height:14px;
+      filter: drop-shadow(0 0 10px rgba(255,211,61,.18));
+    }
+    .points{
+      font-weight:950;
+      font-size:16px;
+      color: var(--amber);
+      text-shadow: 0 0 18px rgba(255,211,61,.22);
+      flex:0 0 auto;
+      min-width: 56px;
+      text-align:right;
+    }
+
+    /* Games list */
+    .gameCard{
+      display:flex; gap:12px; align-items:flex-start;
+      padding: 14px;
+    }
+    .gIconWrap{
+      width:54px; height:54px;
+      border-radius: 18px;
+      background: rgba(0,0,0,.22);
+      border:1px solid rgba(255,255,255,.12);
+      display:grid; place-items:center;
+      position:relative;
+      flex:0 0 auto;
+      overflow:hidden;
+    }
+    .gIconWrap svg{ width:30px; height:30px; opacity:.92; }
+    .winnerOverlay{
+      position:absolute; inset:auto 6px 6px auto;
+      width:26px; height:26px;
+      border-radius: 12px;
+      border:1px solid rgba(255,255,255,.18);
+      background: rgba(0,0,0,.35);
+      display:grid; place-items:center;
+      box-shadow: 0 12px 26px rgba(0,0,0,.35);
+      overflow:hidden;
+    }
+    .winnerOverlay svg{ width:26px; height:26px; }
+    .winnerOverlay.tie{
+      width:auto; height:26px;
+      padding:0 8px;
+      gap:6px;
+      display:flex; align-items:center;
+      border-radius: 999px;
+    }
+    .winnerOverlay.tie .miniAv{
+      width:18px; height:18px; border-radius: 9px;
+      overflow:hidden;
+      border:1px solid rgba(255,255,255,.16);
+      background: rgba(0,0,0,.25);
+      display:grid; place-items:center;
+    }
+    .winnerOverlay.tie .miniAv svg{ width:18px; height:18px; }
+    .winnerOverlay.tie .tieTxt{
+      font-size:10px;
+      font-weight:950;
+      letter-spacing:.3px;
+      text-transform:uppercase;
+      color: var(--amber);
+    }
+
+    .gMain{ min-width:0; flex:1; }
+    .gTop{
+      display:flex; gap:8px; align-items:center; justify-content:space-between;
+    }
+    .gName{
+      font-weight:950;
+      letter-spacing:.2px;
+      margin:0;
+      font-size:14px;
+      white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    }
+    .badgeSmall{
+      padding:6px 8px;
+      border-radius: 999px;
+      border:1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.06);
+      font-size:11px;
+      font-weight:950;
+      letter-spacing:.2px;
+      text-transform:uppercase;
+      flex:0 0 auto;
+      color: var(--muted);
+    }
+    .badgeSmall.done{
+      color: rgba(255,255,255,.88);
+      background: rgba(46,247,198,.12);
+      border-color: rgba(46,247,198,.28);
+      box-shadow: var(--glowTeal);
+    }
+    .gDesc{
+      margin:6px 0 0;
+      color: var(--muted);
+      font-size:12px;
+      line-height:1.25;
+    }
+    .gameCard.completed{
+      opacity:.62;
+      filter: grayscale(.25);
+    }
+
+    /* Enter score rows */
+    .scoreRow{
+      display:flex; align-items:center; justify-content:space-between;
+      gap:10px;
+      padding: 12px;
+      border-radius: 16px;
+      background: rgba(255,255,255,.05);
+      border:1px solid rgba(255,255,255,.10);
+    }
+    .scoreLeft{ display:flex; align-items:center; gap:10px; min-width:0; }
+    .scoreName{
+      font-weight:950; font-size:14px;
+      white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    }
+
+    .stepper{
+      display:flex; align-items:center; gap:8px;
+      flex:0 0 auto;
+    }
+    .stepBtn{
+      width:42px; height:42px;
+      border-radius: 16px;
+      border:1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.06);
+      color: var(--txt);
+      font-size:18px;
+      font-weight:950;
+      display:grid; place-items:center;
+      user-select:none;
+    }
+    .stepBtn:active{ transform: scale(.98); }
+    .scoreInput{
+      width:86px;
+      text-align:center;
+      font-weight:950;
+      font-size:16px;
+      padding: 10px 10px;
+      border-radius: 16px;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(0,0,0,.22);
+    }
+
+    /* Accordion history */
+    .acc{
+      border-top: 1px solid rgba(255,255,255,.10);
+    }
+    .accItem{
+      border-bottom: 1px solid rgba(255,255,255,.10);
+    }
+    .accBtn{
+      width:100%;
+      display:flex; align-items:center; justify-content:space-between;
+      gap:12px;
+      padding: 14px;
+      background: transparent;
+      border:none;
+      color: var(--txt);
+      text-align:left;
+      cursor:pointer;
+    }
+    .accLeft{ display:flex; align-items:center; gap:12px; min-width:0; }
+    .chev{
+      width:18px; height:18px; opacity:.75;
+      transition: transform .14s ease;
+      flex:0 0 auto;
+    }
+    .accItem.open .chev{ transform: rotate(180deg); }
+    .accTitleWrap{ min-width:0; }
+    .accTitle{
+      font-weight:950;
+      font-size:13px;
+      letter-spacing:.2px;
+      text-transform:uppercase;
+      margin:0;
+      white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    }
+    .accSub{
+      margin-top:2px;
+      font-size:12px;
+      color: var(--muted);
+      display:flex; gap:10px; flex-wrap:wrap;
+    }
+    .accPanel{
+      display:none;
+      padding: 0 14px 14px;
+    }
+    .accItem.open .accPanel{ display:block; }
+
+    /* Avatar/Icon picker grid */
+    .grid10{
+      display:grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap:10px;
+    }
+    .pick{
+      border-radius: 18px;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(0,0,0,.20);
+      display:grid; place-items:center;
+      padding: 10px 6px;
+      min-height: 58px;
+      cursor:pointer;
+      position:relative;
+      transition: transform .12s ease, border-color .16s ease;
+      user-select:none;
+    }
+    .pick:active{ transform: scale(.98); }
+    .pick.selected{
+      border-color: rgba(46,247,198,.40);
+      box-shadow: var(--glowTeal);
+    }
+    .pick svg{ width:40px; height:40px; display:block; }
+
+    /* Modals */
+    .modalBack{
+      position:fixed; inset:0;
+      background: rgba(0,0,0,.62);
+      backdrop-filter: blur(10px);
+      display:none;
+      align-items:flex-end;
+      justify-content:center;
+      padding: 14px 14px calc(var(--safeBot) + 14px);
+      z-index: 50;
+    }
+    .modalBack.show{ display:flex; }
+    .modal{
+      width:min(720px, 100%);
+      border-radius: 22px;
+      border:1px solid rgba(255,255,255,.12);
+      background: linear-gradient(180deg, rgba(20,14,52,.94), rgba(10,8,26,.94));
+      box-shadow: 0 30px 80px rgba(0,0,0,.62);
+      overflow:hidden;
+      transform: translate3d(0,8px,0);
+      animation: modalIn .16s ease-out forwards;
+    }
+    @keyframes modalIn{
+      to{ transform: translate3d(0,0,0); }
+    }
+    .modalHead{
+      padding: 14px 14px 10px;
+      border-bottom: 1px solid rgba(255,255,255,.10);
+      display:flex; align-items:center; justify-content:space-between;
+      gap:10px;
+    }
+    .modalTitle{
+      margin:0;
+      font-weight:950;
+      text-transform:uppercase;
+      letter-spacing:.3px;
+      font-size:13px;
+    }
+    .xBtn{
+      width:40px; height:40px;
+      border-radius: 16px;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.06);
+      color: var(--txt);
+      display:grid; place-items:center;
+      cursor:pointer;
+    }
+    .modalBody{ padding: 14px; }
+    .modalFoot{
+      padding: 12px 14px 14px;
+      border-top: 1px solid rgba(255,255,255,.10);
+      display:flex; gap:10px; flex-wrap:wrap;
+      justify-content:flex-end;
+    }
+
+    .note{
+      color: var(--muted);
+      font-size: 12px;
+      line-height:1.25;
+      margin: 0;
+    }
+
+    .mono{
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono","Courier New", monospace;
+      font-size: 12px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      padding: 12px;
+      border-radius: 16px;
+      background: rgba(0,0,0,.30);
+      border:1px solid rgba(255,255,255,.10);
+      color: rgba(255,255,255,.86);
+      max-height: 44vh;
+      overflow:auto;
+    }
+
+    .warn{
+      padding: 12px;
+      border-radius: 16px;
+      border:1px solid rgba(255,211,61,.22);
+      background: rgba(255,211,61,.08);
+      color: rgba(255,255,255,.88);
+      font-size: 12px;
+      line-height:1.25;
+      box-shadow: 0 0 0 1px rgba(255,211,61,.06);
+    }
+
+    .tiny{
+      font-size:11px;
+      color: var(--muted2);
+    }
+
+    .hide{ display:none !important; }
+  </style>
+</head>
+<body>
+  <div class="bgfx"></div>
+  <div class="lasers"></div>
+
+  <div class="app">
+    <header>
+      <div class="brandRow">
+        <div class="logo">
+          <div class="badge">
+            <div class="spark"></div>
+            <div class="titleWrap">
+              <div class="title">Game Night</div>
+              <div class="subtitle">Neon Scorekeeper • 1985 Mode</div>
+            </div>
+          </div>
+        </div>
+        <div class="topActions">
+          <button class="btn small ghost" id="btnExport" title="Export">
+            <span>Export</span>
+          </button>
+          <button class="btn small ghost" id="btnImport" title="Import">
+            <span>Import</span>
+          </button>
+          <button class="btn small danger" id="btnReset" title="Reset / New Game Night">
+            <span>Reset</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="Navigation">
+        <button class="tabBtn active" data-tab="home" role="tab" aria-selected="true">
+          <span class="tabIcon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M4 10.5 12 4l8 6.5V20a1.6 1.6 0 0 1-1.6 1.6H5.6A1.6 1.6 0 0 1 4 20v-9.5Z" stroke="rgba(255,255,255,.9)" stroke-width="2" stroke-linejoin="round"/><path d="M9.2 21.6V14a1.3 1.3 0 0 1 1.3-1.3h3a1.3 1.3 0 0 1 1.3 1.3v7.6" stroke="rgba(46,247,198,.9)" stroke-width="2" stroke-linecap="round"/></svg>
+          </span>
+          Home
+        </button>
+        <button class="tabBtn" data-tab="games" role="tab" aria-selected="false">
+          <span class="tabIcon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M7 6.5h10a2.2 2.2 0 0 1 2.2 2.2v8.6A2.2 2.2 0 0 1 17 19.5H7a2.2 2.2 0 0 1-2.2-2.2V8.7A2.2 2.2 0 0 1 7 6.5Z" stroke="rgba(255,255,255,.9)" stroke-width="2"/><path d="M9 10.2h6M9 13.1h4.2" stroke="rgba(255,59,212,.9)" stroke-width="2" stroke-linecap="round"/></svg>
+          </span>
+          Games
+        </button>
+        <button class="tabBtn" data-tab="score" role="tab" aria-selected="false">
+          <span class="tabIcon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M6.5 4.8h9.8a2 2 0 0 1 2 2v12.4a2 2 0 0 1-2 2H6.5a2 2 0 0 1-2-2V6.8a2 2 0 0 1 2-2Z" stroke="rgba(255,255,255,.9)" stroke-width="2"/><path d="M8.2 9h8M8.2 12h5.3M8.2 15h6.6" stroke="rgba(39,180,255,.9)" stroke-width="2" stroke-linecap="round"/></svg>
+          </span>
+          Enter
+        </button>
+        <button class="tabBtn" data-tab="history" role="tab" aria-selected="false">
+          <span class="tabIcon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M12 21a9 9 0 1 0-9-9" stroke="rgba(255,255,255,.9)" stroke-width="2" stroke-linecap="round"/><path d="M3 12v-4h4" stroke="rgba(154,92,255,.9)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 7v5l3.2 2" stroke="rgba(46,247,198,.9)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          History
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <!-- HOME -->
+      <section class="view active" id="view-home" role="tabpanel" aria-label="Home">
+        <div class="sectionHead">
+          <div>
+            <h2 class="h1">Tonight’s Standings</h2>
+            <p class="hint" id="homeHint">Add players + games to get rolling.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="cardInner">
+            <div class="pillRow" id="homePills"></div>
+            <div style="height:10px"></div>
+            <div class="toggle">
+              <div class="left">
+                <div class="tTitle">Leaderboard Mode</div>
+                <div class="tSub">Total Points or Wins First</div>
+              </div>
+              <div style="display:flex; gap:10px; align-items:center;">
+                <button class="btn small ghost" id="btnModePoints">Points</button>
+                <button class="btn small ghost" id="btnModeWins">Wins</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="height:12px"></div>
+
+        <div class="cards" id="homeLeaderboard"></div>
+
+        <div style="height:12px"></div>
+
+        <div class="card">
+          <div class="cardInner">
+            <div class="sectionHead" style="margin:0 0 8px;">
+              <h3 class="h1" style="font-size:14px;">Quick Setup</h3>
+              <div class="tiny" id="lockState"></div>
+            </div>
+            <div class="btnRow">
+              <button class="btn teal" id="btnAddPlayer">Add Player</button>
+              <button class="btn primary" id="btnAddGame">Add Game</button>
+            </div>
+            <div style="height:8px"></div>
+            <p class="note">Once you finalize the first game, players lock in for the rest of the night. Games can still be added (up to 10) as long as they’re not already played.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- GAMES -->
+      <section class="view" id="view-games" role="tabpanel" aria-label="Games">
+        <div class="sectionHead">
+          <div>
+            <h2 class="h1">Games Lineup</h2>
+            <p class="hint">Pick up to 10 games. Completed games gray out and show the winner overlay.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="cardInner">
+            <div class="btnRow">
+              <button class="btn primary" id="btnGamesAdd">Add Game</button>
+              <button class="btn ghost" id="btnJumpEnter">Enter Score</button>
+            </div>
+            <div style="height:8px"></div>
+            <p class="note tiny" id="gamesLimitNote"></p>
+          </div>
+        </div>
+
+        <div style="height:12px"></div>
+
+        <div class="cards" id="gamesList"></div>
+      </section>
+
+      <!-- ENTER SCORE -->
+      <section class="view" id="view-score" role="tabpanel" aria-label="Enter Score">
+        <div class="sectionHead">
+          <div>
+            <h2 class="h1">Enter Scores</h2>
+            <p class="hint" id="scoreHint">Choose an unplayed game, enter scores, then finalize.</p>
+          </div>
+        </div>
+
+        <div class="card" id="scoreCard">
+          <div class="cardInner">
+            <div id="scoreEmpty" class="warn hide"></div>
+
+            <div id="scoreControls" class="hide">
+              <div class="field">
+                <label for="selGame">Select next game</label>
+                <select id="selGame"></select>
+              </div>
+
+              <div style="height:10px"></div>
+
+              <div class="toggle">
+                <div class="left">
+                  <div class="tTitle">Golf Style</div>
+                  <div class="tSub">Lower score wins (only for this game)</div>
+                </div>
+                <div class="switch" id="golfSwitch" role="switch" aria-checked="false" tabindex="0"></div>
+              </div>
+
+              <div class="divider"></div>
+
+              <div class="btnRow">
+                <button class="btn ghost" id="btnFillZero">Auto-fill 0</button>
+                <button class="btn teal" id="btnHaptics">Haptics</button>
+              </div>
+
+              <div style="height:10px"></div>
+
+              <div class="cards" id="scoreRows"></div>
+
+              <div style="height:12px"></div>
+
+              <button class="btn primary" id="btnFinalize">Finalize Game</button>
+              <div style="height:8px"></div>
+              <p class="note tiny">Finalize locks this game. If you fat-fingered it, you can undo the last completed game in History.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- HISTORY -->
+      <section class="view" id="view-history" role="tabpanel" aria-label="History">
+        <div class="sectionHead">
+          <div>
+            <h2 class="h1">Game History</h2>
+            <p class="hint">Tap a game to expand. Undo is available for the most recent finalized game only.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="cardInner">
+            <div class="btnRow">
+              <button class="btn ghost" id="btnUndo" disabled>Undo Last Game</button>
+              <button class="btn primary" id="btnHistoryJumpEnter">Enter Score</button>
+            </div>
+            <div style="height:8px"></div>
+            <p class="note tiny" id="undoNote">No games finalized yet.</p>
+          </div>
+        </div>
+
+        <div style="height:12px"></div>
+
+        <div class="card">
+          <div class="acc" id="historyAcc"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODALS -->
+  <div class="modalBack" id="modalBack" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modalHead">
+        <h3 class="modalTitle" id="modalTitle">Modal</h3>
+        <button class="xBtn" id="modalX" aria-label="Close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+            <path d="M7 7 17 17M17 7 7 17" stroke="rgba(255,255,255,.9)" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modalBody" id="modalBody"></div>
+      <div class="modalFoot" id="modalFoot"></div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const LS_KEY = "fgm_state_v1";
+
+  const $ = (sel, root=document) => root.querySelector(sel);
+  const $$ = (sel, root=document) => Array.from(root.querySelectorAll(sel));
+
+  const clampInt = (n) => {
+    const x = Number.isFinite(n) ? n : parseInt(String(n ?? ""), 10);
+    if (!Number.isFinite(x) || Number.isNaN(x)) return 0;
+    return Math.max(0, Math.floor(x));
+  };
+
+  const uid = () => Math.random().toString(16).slice(2) + Date.now().toString(16);
+
+  const vibrate = (pattern) => {
+    try {
+      if (state.settings.haptics && navigator.vibrate) navigator.vibrate(pattern);
+    } catch {}
+  };
+
+  /* ---------- SVG ICONS (10 game icons) ---------- */
+  const gameIcons = [
+    { id:"dice", name:"Dice", svg: (c1="rgba(255,59,212,.95)", c2="rgba(39,180,255,.85)") => `
+      <svg viewBox="0 0 48 48" fill="none">
+        <rect x="10" y="10" width="28" height="28" rx="8" stroke="${c1}" stroke-width="3"/>
+        <circle cx="19" cy="19" r="2.4" fill="${c2}"/><circle cx="29" cy="29" r="2.4" fill="${c2}"/>
+        <circle cx="29" cy="19" r="2.4" fill="${c2}"/><circle cx="19" cy="29" r="2.4" fill="${c2}"/>
+        <circle cx="24" cy="24" r="2.4" fill="${c2}"/>
+      </svg>` },
+    { id:"cards", name:"Cards", svg: (c1="rgba(39,180,255,.9)", c2="rgba(46,247,198,.85)") => `
+      <svg viewBox="0 0 48 48" fill="none">
+        <rect x="14" y="12" width="20" height="26" rx="6" stroke="${c1}" stroke-width="3"/>
+        <path d="M18 16h12M18 20h10" stroke="${c2}" stroke-width="3" stroke-linecap="round"/>
+        <path d="M12 16v18a4 4 0 0 0 4 4h14" stroke="rgba(255,255,255,.35)" stroke-width="3" stroke-linecap="round"/>
+      </svg>` },
+    { id:"meeple", name:"Meeple", svg: (c1="rgba(46,247,198,.9)", c2="rgba(255,59,212,.85)") => `
+      <svg viewBox="0 0 48 48" fill="none">
+        <path d="M24 10c4 0 6 3.2 6 6.2 0 1.8-.8 3.3-2.1 4.4l4.1 4.2c2.2 2.3 1.3 6.2-1.9 7.4-4.1 1.5-8.3 1.5-12.4 0-3.2-1.2-4.1-5.1-1.9-7.4l4.1-4.2A6 6 0 0 1 18 16.2C18 13.2 20 10 24 10Z"
+          stroke="${c1}" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M20 28h8" stroke="${c2}" stroke-width="3" stroke-linecap="round"/>
+      </svg>` },
+    { id:"knight", name:"Knight", svg: (c1="rgba(154,92,255,.9)", c2="rgba(255,211,61,.85)") => `
+      <svg viewBox="0 0 48 48" fill="none">
+        <path d="M16 34h20v4H16v-4Z" stroke="rgba(255,255,255,.35)" stroke-width="3"/>
+        <path d="M18 34c0-11 6-9 6-16 0-3-3-4-6-4 0 7-4 7-4 12 0 4 2 8 4 8h0Z" stroke="${c1}" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M24 18c4 0 8 2 10 6 1 2 2 6 2 10H20c0-6 2-10 4-16Z" stroke="${c1}" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M24 22h4" stroke="${c2}" stroke-width="3" stroke-linecap="round"/>
+      </svg>` },
+    { id:"puzzle", name:"Puzzle", svg: (c1="rgba(255,211,61,.9)", c2="rgba(39,180,255,.85)") => `
+      <svg viewBox="0 0 48 48" fill="none">
+        <path d="M18 14h8a4 4 0 0 1 4 4v2h2a4 4 0 0 1 0 8h-2v6a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4v-6h2a4 4 0 0 0 0-8h-2v-2a4 4 0 0 1 4-4Z"
+          stroke="${c1}" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M24 14v8" stroke="${c2}" stroke-width="3" stroke-linecap="round"/>
+      </svg>` },
+    { id:"joystick", name:"Joystick", svg: (c1="rgba(39,180,255,.9)", c2="rgba(255,59,212,.85)") => `
+      <svg viewBox="0 0 48 48" fill="none">
+        <rect x="12" y="24" width="24" height="14" rx="7" stroke="${c1}" stroke-width="3"/>
+        <path d="M24 24v-6" stroke="${c1}" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="24" cy="16" r="4" stroke="${c2}" stroke-width="3"/>
+        <circle cx="18" cy="31" r="2.5" fill="${c2}"/><circle cx="30" cy="31" r="2.5" fill="rgba(46,247,198,.85)"/>
+      </svg>` },
+    { id:"dart", name:"Dart", svg: (c1="rgba(46,247,198,.9)", c2="rgba(154,92,255,.85)") => `
+      <svg viewBox="0 0 48 48" fill="none">
+        <path d="M16 32 32 16" stroke="${c1}" stroke-width="3" stroke-linecap="round"/>
+        <path d="M30 14l4 4-4 4-4-4 4-4Z" stroke="${c2}" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M14 30l4 4-6 2 2-6Z" stroke="rgba(255,255,255,.35)" stroke-width="3" stroke-linejoin="round"/>
+      </svg>` },
+    { id:"trophy", name:"Trophy", svg: (c1="rgba(255,211,61,.9)", c2="rgba(255,59,212,.85)") => `
+      <svg viewBox="0 0 48 48" fill="none">
+        <path d="M18 14h12v8c0 5-3.5 9-6 9s-6-4-6-9v-8Z" stroke="${c1}" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M16 16H12c0 7 4 10 8 10" stroke="${c2}" stroke-width="3" stroke-linecap="round"/>
+        <path d="M32 16h4c0 7-4 10-8 10" stroke="${c2}" stroke-width="3" stroke-linecap="round"/>
+        <path d="M20 31h8v4h-8v-4Zm-4 4h16v3H16v-3Z" stroke="rgba(255,255,255,.35)" stroke-width="3"/>
+      </svg>` },
+    { id:"bolt", name:"Lightning", svg: (c1="rgba(255,59,212,.9)", c2="rgba(39,180,255,.85)") => `
+      <svg viewBox="0 0 48 48" fill="none">
+        <path d="M26 8 14 26h10l-2 14 12-18H24l2-14Z" stroke="${c1}" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M14 26h10" stroke="${c2}" stroke-width="3" stroke-linecap="round"/>
+      </svg>` },
+    { id:"star", name:"Star", svg: (c1="rgba(154,92,255,.9)", c2="rgba(46,247,198,.85)") => `
+      <svg viewBox="0 0 48 48" fill="none">
+        <path d="M24 10l4.4 9 9.8 1.2-7.3 6.6 2.1 9.7L24 31.8l-9 4.7 2.1-9.7-7.3-6.6 9.8-1.2L24 10Z"
+          stroke="${c1}" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M24 14v18" stroke="${c2}" stroke-width="3" stroke-linecap="round" opacity=".85"/>
+      </svg>` },
+  ];
+
+  /* ---------- SVG AVATARS (10 animals, consistent neon flat style) ---------- */
+  const avatars = [
+    { id:"raccoon", name:"Raccoon", svg: () => animalBase("raccoon") },
+    { id:"fox", name:"Fox", svg: () => animalBase("fox") },
+    { id:"owl", name:"Owl", svg: () => animalBase("owl") },
+    { id:"shark", name:"Shark", svg: () => animalBase("shark") },
+    { id:"cat", name:"Cat", svg: () => animalBase("cat") },
+    { id:"dog", name:"Dog", svg: () => animalBase("dog") },
+    { id:"sloth", name:"Sloth", svg: () => animalBase("sloth") },
+    { id:"panda", name:"Panda", svg: () => animalBase("panda") },
+    { id:"dolphin", name:"Dolphin", svg: () => animalBase("dolphin") },
+    { id:"eagle", name:"Eagle", svg: () => animalBase("eagle") },
+  ];
+
+  function animalBase(kind){
+    const outline = kind === "fox" ? "rgba(255,59,212,.95)" :
+                    kind === "shark" ? "rgba(39,180,255,.95)" :
+                    kind === "dolphin" ? "rgba(46,247,198,.95)" :
+                    kind === "owl" ? "rgba(154,92,255,.95)" :
+                    kind === "panda" ? "rgba(255,211,61,.95)" :
+                    "rgba(46,247,198,.90)";
+
+    const accent = kind === "fox" ? "rgba(39,180,255,.85)" :
+                   kind === "shark" ? "rgba(255,59,212,.80)" :
+                   kind === "dolphin" ? "rgba(154,92,255,.82)" :
+                   kind === "owl" ? "rgba(46,247,198,.84)" :
+                   kind === "panda" ? "rgba(39,180,255,.82)" :
+                   "rgba(255,59,212,.82)";
+
+    const face = (() => {
+      switch(kind){
+        case "raccoon":
+          return `
+            <path d="M10 21c0-6.5 6-11 11-11s17 4.5 17 11c0 8-6 14-14 14S10 29 10 21Z" fill="rgba(0,0,0,.32)"/>
+            <path d="M14 20c2-3 5-4 8-3 3-1 6 0 8 3-2 4-4.5 5.5-8 5.5S16 24 14 20Z" fill="rgba(255,255,255,.08)"/>
+            <path d="M14 20c2-3 5-4 8-3 3-1 6 0 8 3" stroke="${accent}" stroke-width="2" stroke-linecap="round"/>
+          `;
+        case "fox":
+          return `
+            <path d="M12 22c0-7 6-12 12-12s12 5 12 12c0 8-6 13-12 13S12 30 12 22Z" fill="rgba(0,0,0,.28)"/>
+            <path d="M14 14l5 3-5 3-2-4 2-2Z" fill="rgba(255,255,255,.06)"/>
+            <path d="M34 14l-5 3 5 3 2-4-2-2Z" fill="rgba(255,255,255,.06)"/>
+          `;
+        case "owl":
+          return `
+            <path d="M11 22c0-7.5 6-12.5 13-12.5S37 14.5 37 22c0 8-5.8 13.5-13 13.5S11 30 11 22Z" fill="rgba(0,0,0,.30)"/>
+            <path d="M18 21c0-2.6 2-4.8 6-4.8s6 2.2 6 4.8-2 4.8-6 4.8-6-2.2-6-4.8Z" fill="rgba(255,255,255,.06)"/>
+          `;
+        case "shark":
+          return `
+            <path d="M10 24c0-8 6-14 14-14 9 0 14 6 14 14 0 7-5 12-14 12-8 0-14-5-14-12Z" fill="rgba(0,0,0,.28)"/>
+            <path d="M18 17l6 3 6-3-6 8-6-8Z" fill="rgba(255,255,255,.06)"/>
+          `;
+        case "cat":
+          return `
+            <path d="M12 23c0-7 6-12 12-12s12 5 12 12c0 8-6 12-12 12S12 31 12 23Z" fill="rgba(0,0,0,.30)"/>
+            <path d="M16 13l4 4-6 1 2-5Z" fill="rgba(255,255,255,.06)"/>
+            <path d="M32 13l-4 4 6 1-2-5Z" fill="rgba(255,255,255,.06)"/>
+          `;
+        case "dog":
+          return `
+            <path d="M12 23c0-7 6-12 12-12s12 5 12 12c0 8-6 12-12 12S12 31 12 23Z" fill="rgba(0,0,0,.28)"/>
+            <path d="M12 22c-2-2-2-6 1-8l3 3-2 5Z" fill="rgba(255,255,255,.06)"/>
+            <path d="M36 22c2-2 2-6-1-8l-3 3 2 5Z" fill="rgba(255,255,255,.06)"/>
+          `;
+        case "sloth":
+          return `
+            <path d="M11 23c0-7.5 6-13 13-13s13 5.5 13 13c0 7.5-6 12-13 12s-13-4.5-13-12Z" fill="rgba(0,0,0,.30)"/>
+            <path d="M17 24c1-3 3-4 7-4s6 1 7 4-3 6-7 6-8-3-7-6Z" fill="rgba(255,255,255,.06)"/>
+          `;
+        case "panda":
+          return `
+            <path d="M12 23c0-7 6-12 12-12s12 5 12 12c0 8-6 12-12 12S12 31 12 23Z" fill="rgba(0,0,0,.26)"/>
+            <path d="M14 16c0-2 1.6-3.8 3.6-3.8S21 14 21 16s-1.4 3.6-3.4 3.6S14 18 14 16Z" fill="rgba(255,255,255,.08)"/>
+            <path d="M27 16c0-2 1.6-3.8 3.6-3.8S34 14 34 16s-1.4 3.6-3.4 3.6S27 18 27 16Z" fill="rgba(255,255,255,.08)"/>
+          `;
+        case "dolphin":
+          return `
+            <path d="M10 24c0-8 6-14 14-14 9 0 14 6 14 14 0 7-5 12-14 12-8 0-14-5-14-12Z" fill="rgba(0,0,0,.26)"/>
+            <path d="M18 18c2-3 8-3 12 0" stroke="rgba(255,255,255,.12)" stroke-width="2" stroke-linecap="round"/>
+          `;
+        case "eagle":
+          return `
+            <path d="M11 22c0-7.5 6-12.5 13-12.5S37 14.5 37 22c0 8-6 13.5-13 13.5S11 30 11 22Z" fill="rgba(0,0,0,.30)"/>
+            <path d="M22 22c0-2 1.6-3.2 3.3-3.2 1.8 0 3.7 1.2 3.7 3.2 0 2.3-1.6 4-3.7 4-2 0-3.3-1.7-3.3-4Z" fill="rgba(255,255,255,.06)"/>
+          `;
+        default:
+          return `<path d="M12 23c0-7 6-12 12-12s12 5 12 12c0 8-6 12-12 12S12 31 12 23Z" fill="rgba(0,0,0,.30)"/>`;
+      }
+    })();
+
+    const accessory = (() => {
+      const glasses = `
+        <path d="M15 21h7l1 2h2l1-2h7" stroke="${accent}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect x="14" y="20" width="8" height="6" rx="2" fill="rgba(0,0,0,.35)" stroke="${accent}" stroke-width="2"/>
+        <rect x="26" y="20" width="8" height="6" rx="2" fill="rgba(0,0,0,.35)" stroke="${accent}" stroke-width="2"/>
+      `;
+      const headband = `
+        <path d="M14 17c3-5 17-5 20 0" stroke="${accent}" stroke-width="3" stroke-linecap="round"/>
+        <path d="M16 17c2-2 14-2 16 0" stroke="rgba(255,255,255,.12)" stroke-width="2" stroke-linecap="round"/>
+      `;
+      if (["owl","eagle"].includes(kind)) return headband;
+      if (["dolphin","shark"].includes(kind)) return glasses;
+      if (["panda","raccoon","sloth","cat","dog","fox"].includes(kind)) return glasses;
+      return headband;
+    })();
+
+    const blush = `<circle cx="18" cy="28" r="1.6" fill="rgba(255,59,212,.35)"/><circle cx="30" cy="28" r="1.6" fill="rgba(255,59,212,.35)"/>`;
+
+    return `
+      <svg viewBox="0 0 42 42" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="ng${kind}" x1="6" y1="6" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+            <stop stop-color="rgba(255,59,212,.22)"/>
+            <stop offset="1" stop-color="rgba(39,180,255,.18)"/>
+          </linearGradient>
+        </defs>
+        <rect x="1.5" y="1.5" width="39" height="39" rx="16" fill="url(#ng${kind})" stroke="rgba(255,255,255,.12)" />
+        ${face}
+        <path d="M12 22c0-7 6-12 12-12s12 5 12 12c0 8-6 12-12 12S12 30 12 22Z" stroke="${outline}" stroke-width="2.6" />
+        ${accessory}
+        ${blush}
+        <path d="M19.2 29.2c1.2 1.6 4.4 1.6 5.6 0" stroke="rgba(46,247,198,.9)" stroke-width="2.2" stroke-linecap="round"/>
+      </svg>
+    `;
+  }
+
+  const trophySvg = () => `
+    <svg class="trophy" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M8 5h8v5c0 3.5-2 6-4 6s-4-2.5-4-6V5Z" stroke="rgba(255,211,61,.95)" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M6 6H4c0 4.5 2 7 4 7" stroke="rgba(255,59,212,.8)" stroke-width="2" stroke-linecap="round"/>
+      <path d="M18 6h2c0 4.5-2 7-4 7" stroke="rgba(255,59,212,.8)" stroke-width="2" stroke-linecap="round"/>
+      <path d="M9 16h6v2H9v-2Zm-2 2h10v2H7v-2Z" stroke="rgba(255,255,255,.35)" stroke-width="2"/>
+    </svg>
+  `;
+
+  /* ---------- State ---------- */
+  const defaultState = () => ({
+    version: 1,
+    players: [], // {id,name,avatarId}
+    games: [],   // {id,name,desc,iconId,completed,golfStyle,winnerIds,tie}
+    results: [], // {gameId,timestamp,golfStyle,scoresByPlayerId:{pid:number},winnerIds}
+    settings: { leaderboardMode: "points", haptics: true }
+  });
+
+  let state = loadStateSafe();
+  let currentTab = "home";
+  let selectedGameId = null;
+
+  function loadStateSafe(){
+    try{
+      const raw = localStorage.getItem(LS_KEY);
+      if(!raw) return defaultState();
+      const parsed = JSON.parse(raw);
+      if(!parsed || typeof parsed !== "object") throw new Error("bad");
+      if(parsed.version !== 1) return migrate(parsed);
+      parsed.players ??= [];
+      parsed.games ??= [];
+      parsed.results ??= [];
+      parsed.settings ??= { leaderboardMode:"points", haptics:true };
+      if(typeof parsed.settings.leaderboardMode !== "string") parsed.settings.leaderboardMode="points";
+      if(typeof parsed.settings.haptics !== "boolean") parsed.settings.haptics=true;
+      return parsed;
+    }catch(e){
+      setTimeout(() => showCorruptModal(), 50);
+      return defaultState();
+    }
+  }
+
+  function migrate(old){
+    try{
+      const s = defaultState();
+      if(old.players && Array.isArray(old.players)) s.players = old.players;
+      if(old.games && Array.isArray(old.games)) s.games = old.games;
+      if(old.results && Array.isArray(old.results)) s.results = old.results;
+      if(old.settings && typeof old.settings === "object") s.settings = {...s.settings, ...old.settings};
+      return s;
+    }catch{
+      return defaultState();
+    }
+  }
+
+  function save(){
+    localStorage.setItem(LS_KEY, JSON.stringify(state));
+  }
+
+  function anyGameFinalized(){
+    return state.results.length > 0;
+  }
+
+  function playersLocked(){
+    return anyGameFinalized();
+  }
+
+  function gamesPlayedCount(){
+    return state.games.filter(g => g.completed).length;
+  }
+
+  function gamesTotalCount(){
+    return state.games.length;
+  }
+
+  function unplayedGames(){
+    return state.games.filter(g => !g.completed);
+  }
+
+  function findPlayer(pid){ return state.players.find(p => p.id === pid); }
+  function findGame(gid){ return state.games.find(g => g.id === gid); }
+
+  function computeTotalsAndWins(){
+    const totals = new Map();
+    const wins = new Map();
+
+    for(const p of state.players){
+      totals.set(p.id, 0);
+      wins.set(p.id, 0);
+    }
+
+    for(const r of state.results){
+      for(const [pid, score] of Object.entries(r.scoresByPlayerId || {})){
+        if(totals.has(pid)) totals.set(pid, totals.get(pid) + clampInt(score));
+      }
+      for(const w of (r.winnerIds || [])){
+        if(wins.has(w)) wins.set(w, wins.get(w) + 1);
+      }
+    }
+    return { totals, wins };
+  }
+
+  function computeWinnersForGame(scoresByPid, golfStyle){
+    const entries = Object.entries(scoresByPid).map(([pid, score]) => [pid, clampInt(score)]);
+    if(entries.length === 0) return { winnerIds: [], tie:false };
+
+    const best = golfStyle
+      ? Math.min(...entries.map(e => e[1]))
+      : Math.max(...entries.map(e => e[1]));
+
+    const winnerIds = entries.filter(([_, s]) => s === best).map(([pid]) => pid);
+    return { winnerIds, tie: winnerIds.length > 1 };
+  }
+
+  function sortLeaderboard(players, totals, wins){
+    const mode = state.settings.leaderboardMode;
+    const arr = players.slice();
+    arr.sort((a,b) => {
+      const ta = totals.get(a.id) ?? 0;
+      const tb = totals.get(b.id) ?? 0;
+      const wa = wins.get(a.id) ?? 0;
+      const wb = wins.get(b.id) ?? 0;
+
+      if(mode === "wins"){
+        if(wb !== wa) return wb - wa;
+        if(tb !== ta) return tb - ta;
+      }else{
+        if(tb !== ta) return tb - ta;
+        if(wb !== wa) return wb - wa;
+      }
+      return (a.name || "").localeCompare(b.name || "");
+    });
+    return arr;
+  }
+
+  /* ---------- UI: tabs ---------- */
+  $$(".tabBtn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const tab = btn.dataset.tab;
+      switchTab(tab);
+      vibrate(8);
+    });
+  });
+
+  function switchTab(tab){
+    currentTab = tab;
+    $$(".tabBtn").forEach(b => {
+      const on = b.dataset.tab === tab;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    $$(".view").forEach(v => v.classList.toggle("active", v.id === `view-${tab}`));
+    render();
+  }
+
+  /* ---------- Modal helpers ---------- */
+  const modalBack = $("#modalBack");
+  const modalTitle = $("#modalTitle");
+  const modalBody = $("#modalBody");
+  const modalFoot = $("#modalFoot");
+  $("#modalX").addEventListener("click", () => closeModal());
+  modalBack.addEventListener("click", (e) => { if(e.target === modalBack) closeModal(); });
+
+  function openModal({title, bodyHTML, footHTML, onOpen}){
+    modalTitle.textContent = title;
+    modalBody.innerHTML = bodyHTML;
+    modalFoot.innerHTML = footHTML || "";
+    modalBack.classList.add("show");
+    modalBack.setAttribute("aria-hidden", "false");
+    if(onOpen) onOpen();
+  }
+  function closeModal(){
+    modalBack.classList.remove("show");
+    modalBack.setAttribute("aria-hidden", "true");
+  }
+
+  function showCorruptModal(){
+    openModal({
+      title: "Saved Data Looks Corrupted",
+      bodyHTML: `
+        <div class="warn">
+          I tried to load your saved game night, but the data didn’t parse cleanly.
+          You can reset to start fresh.
+        </div>
+        <div style="height:10px"></div>
+        <p class="note">If you have an Export JSON, you can Import it after reset.</p>
+      `,
+      footHTML: `
+        <button class="btn ghost" id="mCancel">Close</button>
+        <button class="btn danger" id="mReset">Reset Now</button>
+      `,
+      onOpen: () => {
+        $("#mCancel").onclick = closeModal;
+        $("#mReset").onclick = () => { hardReset(); closeModal(); render(); };
+      }
+    });
+  }
+
+  /* ---------- Export / Import / Reset ---------- */
+  $("#btnReset").addEventListener("click", () => {
+    openModal({
+      title: "Reset / New Game Night",
+      bodyHTML: `
+        <div class="warn">
+          This clears players, games, and all scores for tonight.
+        </div>
+        <div style="height:10px"></div>
+        <p class="note">Tip: Export first if you want a backup.</p>
+      `,
+      footHTML: `
+        <button class="btn ghost" id="mNo">Cancel</button>
+        <button class="btn danger" id="mYes">Reset</button>
+      `,
+      onOpen: () => {
+        $("#mNo").onclick = closeModal;
+        $("#mYes").onclick = () => { hardReset(); closeModal(); render(); vibrate([20,10,20]); };
+      }
+    });
+  });
+
+  function hardReset(){
+    localStorage.removeItem(LS_KEY);
+    state = defaultState();
+    selectedGameId = null;
+  }
+
+  $("#btnExport").addEventListener("click", () => {
+    const data = JSON.stringify(state, null, 2);
+    openModal({
+      title: "Export Game Night",
+      bodyHTML: `
+        <p class="note">Copy this JSON or download it.</p>
+        <div style="height:10px"></div>
+        <div class="mono" id="exportBox"></div>
+        <div style="height:10px"></div>
+        <p class="tiny">No external sync—this is your backup.</p>
+      `,
+      footHTML: `
+        <button class="btn ghost" id="mClose">Close</button>
+        <button class="btn teal" id="mCopy">Copy</button>
+        <button class="btn primary" id="mDownload">Download</button>
+      `,
+      onOpen: () => {
+        $("#exportBox").textContent = data;
+        $("#mClose").onclick = closeModal;
+        $("#mCopy").onclick = async () => {
+          try{
+            await navigator.clipboard.writeText(data);
+            vibrate(12);
+            toast("Copied!");
+          }catch{
+            toast("Copy not available. Long-press to select.");
+          }
+        };
+        $("#mDownload").onclick = () => downloadText("game-night-export.json", data);
+      }
+    });
+  });
+
+  $("#btnImport").addEventListener("click", () => {
+    openModal({
+      title: "Import Game Night",
+      bodyHTML: `
+        <p class="note">Paste your exported JSON below to restore a previous night.</p>
+        <div style="height:10px"></div>
+        <textarea id="importArea" placeholder='Paste JSON here...'></textarea>
+        <div style="height:10px"></div>
+        <p class="tiny">Import replaces current data.</p>
+      `,
+      footHTML: `
+        <button class="btn ghost" id="mClose">Cancel</button>
+        <button class="btn primary" id="mDoImport">Import</button>
+      `,
+      onOpen: () => {
+        $("#mClose").onclick = closeModal;
+        $("#mDoImport").onclick = () => {
+          const txt = ($("#importArea").value || "").trim();
+          if(!txt){ toast("Paste JSON first."); return; }
+          try{
+            const parsed = JSON.parse(txt);
+            if(!parsed || typeof parsed !== "object") throw new Error("bad");
+            if(!Array.isArray(parsed.players) || !Array.isArray(parsed.games) || !Array.isArray(parsed.results)){
+              throw new Error("missing");
+            }
+            parsed.version ??= 1;
+            state = migrate(parsed);
+            save();
+            closeModal();
+            selectedGameId = null;
+            render();
+            toast("Imported!");
+            vibrate([12,10,12]);
+          }catch(e){
+            toast("Import failed — invalid JSON.");
+            vibrate([20,10,20]);
+          }
+        };
+      }
+    });
+  });
+
+  function downloadText(filename, text){
+    const blob = new Blob([text], {type:"application/json"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    vibrate(10);
+  }
+
+  /* ---------- Tiny toast ---------- */
+  let toastTimer = null;
+  function toast(msg){
+    let el = $("#toast");
+    if(!el){
+      el = document.createElement("div");
+      el.id = "toast";
+      el.style.position = "fixed";
+      el.style.left = "50%";
+      el.style.bottom = "calc(var(--safeBot) + 18px)";
+      el.style.transform = "translateX(-50%)";
+      el.style.padding = "10px 12px";
+      el.style.borderRadius = "999px";
+      el.style.background = "rgba(0,0,0,.65)";
+      el.style.border = "1px solid rgba(255,255,255,.14)";
+      el.style.color = "rgba(255,255,255,.92)";
+      el.style.fontWeight = "900";
+      el.style.fontSize = "12px";
+      el.style.letterSpacing = ".2px";
+      el.style.backdropFilter = "blur(10px)";
+      el.style.boxShadow = "0 16px 40px rgba(0,0,0,.45)";
+      el.style.zIndex = "60";
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.style.opacity = "1";
+    if(toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      el.style.opacity = "0";
+    }, 1400);
+  }
+
+  /* ---------- Setup: add player / game ---------- */
+  $("#btnAddPlayer").addEventListener("click", () => openAddPlayer());
+  $("#btnAddGame").addEventListener("click", () => openAddGame());
+  $("#btnGamesAdd").addEventListener("click", () => openAddGame());
+  $("#btnJumpEnter").addEventListener("click", () => switchTab("score"));
+  $("#btnHistoryJumpEnter").addEventListener("click", () => switchTab("score"));
+
+  function openAddPlayer(){
+    if(playersLocked()){
+      toast("Players are locked after the first game.");
+      vibrate([18,10,18]);
+      return;
+    }
+    if(state.players.length >= 5){
+      toast("Max 5 players.");
+      return;
+    }
+    const avatarGrid = avatars.map(a => `
+      <button class="pick" data-avid="${a.id}" aria-label="${a.name}">
+        ${a.svg()}
+      </button>
+    `).join("");
+
+    openModal({
+      title: "Add Player",
+      bodyHTML: `
+        <div class="field">
+          <label for="pName">Player name</label>
+          <input id="pName" type="text" placeholder="e.g., Wynter" maxlength="18" />
+        </div>
+        <div style="height:12px"></div>
+        <label>Pick an avatar (locked for the night)</label>
+        <div style="height:8px"></div>
+        <div class="grid10" id="avatarGrid">${avatarGrid}</div>
+        <div style="height:10px"></div>
+        <p class="tiny">Tip: keep names short so the leaderboard stays clean.</p>
+      `,
+      footHTML: `
+        <button class="btn ghost" id="mCancel">Cancel</button>
+        <button class="btn primary" id="mSave">Save Player</button>
+      `,
+      onOpen: () => {
+        let chosen = null;
+        const grid = $("#avatarGrid");
+        grid.addEventListener("click", (e) => {
+          const btn = e.target.closest(".pick");
+          if(!btn) return;
+          chosen = btn.dataset.avid;
+          $$(".pick", grid).forEach(b => b.classList.toggle("selected", b.dataset.avid === chosen));
+          vibrate(8);
+        });
+        $("#mCancel").onclick = closeModal;
+        $("#mSave").onclick = () => {
+          const name = ($("#pName").value || "").trim();
+          if(!name){ toast("Enter a name."); return; }
+          if(!chosen){ toast("Pick an avatar."); return; }
+          state.players.push({ id: uid(), name, avatarId: chosen });
+          save();
+          closeModal();
+          render();
+          vibrate([10,8,10]);
+        };
+        setTimeout(() => $("#pName").focus(), 50);
+      }
+    });
+  }
+
+  function openAddGame(){
+    if(state.games.length >= 10){
+      toast("Max 10 games.");
+      return;
+    }
+    const iconGrid = gameIcons.map(ic => `
+      <button class="pick" data-ico="${ic.id}" aria-label="${ic.name}">
+        ${ic.svg()}
+      </button>
+    `).join("");
+
+    openModal({
+      title: "Add Game",
+      bodyHTML: `
+        <div class="field">
+          <label for="gName">Game name</label>
+          <input id="gName" type="text" placeholder="e.g., Uno" maxlength="22" />
+        </div>
+        <div class="field">
+          <label for="gDesc">Short description</label>
+          <input id="gDesc" type="text" placeholder="e.g., First to 500 points" maxlength="48" />
+        </div>
+        <div style="height:12px"></div>
+        <label>Pick a game icon</label>
+        <div style="height:8px"></div>
+        <div class="grid10" id="iconGrid">${iconGrid}</div>
+        <div style="height:10px"></div>
+        <p class="tiny">Golf Style is set when you enter scores for this game.</p>
+      `,
+      footHTML: `
+        <button class="btn ghost" id="mCancel">Cancel</button>
+        <button class="btn primary" id="mSave">Save Game</button>
+      `,
+      onOpen: () => {
+        let chosen = null;
+        const grid = $("#iconGrid");
+        grid.addEventListener("click", (e) => {
+          const btn = e.target.closest(".pick");
+          if(!btn) return;
+          chosen = btn.dataset.ico;
+          $$(".pick", grid).forEach(b => b.classList.toggle("selected", b.dataset.ico === chosen));
+          vibrate(8);
+        });
+        $("#mCancel").onclick = closeModal;
+        $("#mSave").onclick = () => {
+          const name = ($("#gName").value || "").trim();
+          const desc = ($("#gDesc").value || "").trim();
+          if(!name){ toast("Enter a game name."); return; }
+          if(!chosen){ toast("Pick an icon."); return; }
+          state.games.push({
+            id: uid(),
+            name,
+            desc,
+            iconId: chosen,
+            completed: false,
+            golfStyle: false,
+            winnerIds: [],
+            tie: false
+          });
+          save();
+          closeModal();
+          render();
+          vibrate([10,8,10]);
+        };
+        setTimeout(() => $("#gName").focus(), 50);
+      }
+    });
+  }
+
+  /* ---------- Home leaderboard mode toggles ---------- */
+  $("#btnModePoints").addEventListener("click", () => {
+    state.settings.leaderboardMode = "points";
+    save(); render(); vibrate(8);
+  });
+  $("#btnModeWins").addEventListener("click", () => {
+    state.settings.leaderboardMode = "wins";
+    save(); render(); vibrate(8);
+  });
+
+  /* ---------- Enter Score controls ---------- */
+  const selGame = $("#selGame");
+  const golfSwitch = $("#golfSwitch");
+  $("#btnFillZero").addEventListener("click", () => {
+    $$(".scoreInput", $("#scoreRows")).forEach(inp => inp.value = "0");
+    vibrate(10);
+  });
+
+  $("#btnHaptics").addEventListener("click", () => {
+    state.settings.haptics = !state.settings.haptics;
+    save();
+    render();
+    toast(state.settings.haptics ? "Haptics ON" : "Haptics OFF");
+    vibrate([12,8,12]);
+  });
+
+  selGame.addEventListener("change", () => {
+    selectedGameId = selGame.value || null;
+    renderScoreForm();
+    vibrate(6);
+  });
+
+  function setGolfForSelected(on){
+    const g = findGame(selectedGameId);
+    if(!g) return;
+    g.golfStyle = !!on;
+    save();
+    renderGolfSwitch();
+  }
+
+  function renderGolfSwitch(){
+    const g = findGame(selectedGameId);
+    const on = !!(g && g.golfStyle);
+    golfSwitch.classList.toggle("on", on);
+    golfSwitch.setAttribute("aria-checked", on ? "true" : "false");
+  }
+
+  golfSwitch.addEventListener("click", () => {
+    const g = findGame(selectedGameId);
+    if(!g) return;
+    setGolfForSelected(!g.golfStyle);
+    toast(g.golfStyle ? "Golf Style: ON" : "Golf Style: OFF");
+    vibrate(10);
+  });
+  golfSwitch.addEventListener("keydown", (e) => {
+    if(e.key === "Enter" || e.key === " "){
+      e.preventDefault();
+      golfSwitch.click();
+    }
+  });
+
+  $("#btnFinalize").addEventListener("click", () => finalizeGame());
+
+  function finalizeGame(){
+    const g = findGame(selectedGameId);
+    if(!g){ toast("Pick a game."); return; }
+    if(g.completed){ toast("That game is already completed."); return; }
+    if(state.players.length === 0){ toast("Add players first."); return; }
+
+    const scoresByPlayerId = {};
+    let ok = true;
+
+    state.players.forEach(p => {
+      const inp = $(`#score_${p.id}`);
+      const v = inp ? inp.value : "0";
+      const n = parseInt(v, 10);
+      if(!Number.isFinite(n) || Number.isNaN(n) || n < 0){ ok = false; }
+      scoresByPlayerId[p.id] = clampInt(n);
+    });
+
+    if(!ok){
+      toast("Scores must be 0 or higher.");
+      vibrate([20,10,20]);
+      return;
+    }
+
+    const { winnerIds, tie } = computeWinnersForGame(scoresByPlayerId, !!g.golfStyle);
+
+    const result = {
+      gameId: g.id,
+      timestamp: Date.now(),
+      golfStyle: !!g.golfStyle,
+      scoresByPlayerId,
+      winnerIds
+    };
+    state.results.push(result);
+
+    g.completed = true;
+    g.winnerIds = winnerIds.slice();
+    g.tie = tie;
+
+    save();
+    vibrate([12,10,12]);
+
+    const winnerNames = winnerIds.map(id => (findPlayer(id)?.name || "Player")).join(tie ? " + " : ", ");
+    const sortedForThisGame = sortGameLeaderboard(scoresByPlayerId, !!g.golfStyle);
+
+    openModal({
+      title: "Game Finalized!",
+      bodyHTML: `
+        <div class="warn">
+          <strong>${tie ? "Tie!" : "Winner:"}</strong> ${escapeHtml(winnerNames)} ${tie ? "" : "🏆"}
+          <div class="tiny" style="margin-top:6px;">${g.golfStyle ? "Golf Style ON (lowest wins)" : "Golf Style OFF (highest wins)"}</div>
+        </div>
+        <div style="height:12px"></div>
+        <div class="cards">
+          ${sortedForThisGame.map(({pid,score}, idx) => {
+            const p = findPlayer(pid);
+            return `
+              <div class="lbRow">
+                <div class="row" style="gap:10px;">
+                  <div class="rank">${idx+1}</div>
+                  <div class="avatar">${renderAvatar(p?.avatarId)}</div>
+                  <div class="nameBlock">
+                    <div class="pName">${escapeHtml(p?.name || "Player")}</div>
+                    <div class="pMeta">
+                      <span class="stat">Score: <strong>${score}</strong></span>
+                      ${winnerIds.includes(pid) ? `<span class="stat">${trophySvg()}<strong>Win</strong></span>` : ``}
+                    </div>
+                  </div>
+                </div>
+                <div class="points">${score}</div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `,
+      footHTML: `
+        <button class="btn primary" id="mContinue">Continue</button>
+      `,
+      onOpen: () => {
+        $("#mContinue").onclick = () => {
+          closeModal();
+          const next = unplayedGames()[0];
+          selectedGameId = next ? next.id : null;
+          switchTab("score");
+          render();
+        };
+      }
+    });
+  }
+
+  function sortGameLeaderboard(scoresByPlayerId, golfStyle){
+    const arr = Object.entries(scoresByPlayerId).map(([pid, score]) => ({pid, score: clampInt(score)}));
+    arr.sort((a,b) => golfStyle ? (a.score - b.score) : (b.score - a.score));
+    return arr;
+  }
+
+  /* ---------- Undo last game ---------- */
+  $("#btnUndo").addEventListener("click", () => {
+    if(state.results.length === 0) return;
+    const last = state.results[state.results.length - 1];
+    const g = findGame(last.gameId);
+    const gName = g?.name || "Last Game";
+    openModal({
+      title: "Undo Last Game",
+      bodyHTML: `
+        <div class="warn">
+          This will undo <strong>${escapeHtml(gName)}</strong> and restore it to “Not Played”.
+        </div>
+        <div style="height:10px"></div>
+        <p class="note">This only works for the most recent finalized game (one-step rollback).</p>
+      `,
+      footHTML: `
+        <button class="btn ghost" id="mNo">Cancel</button>
+        <button class="btn danger" id="mYes">Undo</button>
+      `,
+      onOpen: () => {
+        $("#mNo").onclick = closeModal;
+        $("#mYes").onclick = () => {
+          const removed = state.results.pop();
+          const gg = findGame(removed.gameId);
+          if(gg){
+            gg.completed = false;
+            gg.winnerIds = [];
+            gg.tie = false;
+          }
+          save();
+          closeModal();
+          selectedGameId = removed.gameId;
+          switchTab("score");
+          render();
+          toast("Undone.");
+          vibrate([20,10,12]);
+        };
+      }
+    });
+  });
+
+  /* ---------- Render helpers ---------- */
+  function renderAvatar(avatarId){
+    const a = avatars.find(x => x.id === avatarId) || avatars[0];
+    return a ? a.svg() : "";
+  }
+  function renderGameIcon(iconId){
+    const ic = gameIcons.find(x => x.id === iconId) || gameIcons[0];
+    return ic ? ic.svg() : "";
+  }
+
+  function escapeHtml(str){
+    return String(str ?? "")
+      .replaceAll("&","&amp;")
+      .replaceAll("<","&lt;")
+      .replaceAll(">","&gt;")
+      .replaceAll('"',"&quot;")
+      .replaceAll("'","&#039;");
+  }
+
+  function fmtTime(ts){
+    const d = new Date(ts);
+    return d.toLocaleString(undefined, { month:"short", day:"numeric", hour:"numeric", minute:"2-digit" });
+  }
+
+  /* ---------- Render main ---------- */
+  function render(){
+    $("#lockState").textContent = playersLocked() ? "Players locked ✅" : "Players unlocked";
+    $("#gamesLimitNote").textContent = `${state.games.length}/10 games • ${gamesPlayedCount()} completed`;
+    $("#btnGamesAdd").disabled = (state.games.length >= 10);
+
+    $("#btnHaptics").textContent = state.settings.haptics ? "Haptics ON" : "Haptics OFF";
+
+    $("#btnModePoints").classList.toggle("teal", state.settings.leaderboardMode === "points");
+    $("#btnModeWins").classList.toggle("teal", state.settings.leaderboardMode === "wins");
+
+    renderHome();
+    renderGames();
+    renderScore();
+    renderHistory();
+
+    save();
+    maybeShowFirstRunWizard();
+  }
+
+  function renderHome(){
+    const { totals, wins } = computeTotalsAndWins();
+
+    const played = gamesPlayedCount();
+    const total = gamesTotalCount();
+
+    $("#homeHint").textContent =
+      (state.players.length === 0 || state.games.length === 0)
+        ? "Add players + games, then jump into Enter Score."
+        : (played === total && total > 0 ? "All games completed. Party’s over—who won the night?" : "Tap Enter to score the next game.");
+
+    const pills = [
+      `<span class="pill"><span class="dot"></span> Games Played <span class="num">${played}</span> / <span class="num">${total}</span></span>`,
+      `<span class="pill">${trophySvg()} Total Players <span class="num">${state.players.length}</span></span>`,
+      `<span class="pill"><span class="dot" style="background:var(--pink); box-shadow:var(--glowPink)"></span> Mode <span class="num">${state.settings.leaderboardMode === "wins" ? "Wins First" : "Total Points"}</span></span>`
+    ];
+    $("#homePills").innerHTML = pills.join("");
+
+    const ordered = sortLeaderboard(state.players, totals, wins);
+    const list = ordered.map((p, idx) => {
+      const t = totals.get(p.id) ?? 0;
+      const w = wins.get(p.id) ?? 0;
+      return `
+        <div class="card">
+          <div class="cardInner">
+            <div class="lbRow">
+              <div class="row" style="gap:10px; min-width:0;">
+                <div class="rank">${idx+1}</div>
+                <div class="avatar">${renderAvatar(p.avatarId)}</div>
+                <div class="nameBlock">
+                  <div class="pName">${escapeHtml(p.name)}</div>
+                  <div class="pMeta">
+                    <span class="stat">${trophySvg()} <strong>${w}</strong> wins</span>
+                    <span class="stat">Total: <strong>${t}</strong> pts</span>
+                  </div>
+                </div>
+              </div>
+              <div class="points">${t}</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    $("#homeLeaderboard").innerHTML =
+      (state.players.length === 0)
+        ? `<div class="card"><div class="cardInner"><div class="warn">No players yet. Add up to 5 players to begin.</div></div></div>`
+        : list;
+
+    $("#btnAddPlayer").disabled = playersLocked() || state.players.length >= 5;
+    $("#btnAddGame").disabled = state.games.length >= 10;
+  }
+
+  function renderGames(){
+    const list = state.games.map(g => {
+      const done = !!g.completed;
+      const badge = done ? `<span class="badgeSmall done">Completed</span>` : `<span class="badgeSmall">Not Played</span>`;
+      const icon = renderGameIcon(g.iconId);
+
+      let overlay = "";
+      if(done){
+        if(g.tie && (g.winnerIds || []).length){
+          const w = g.winnerIds.slice(0,2).map(pid => {
+            const p = findPlayer(pid);
+            return `<span class="miniAv">${renderAvatar(p?.avatarId)}</span>`;
+          }).join("");
+          overlay = `<div class="winnerOverlay tie">${w}<span class="tieTxt">TIE</span></div>`;
+        }else if((g.winnerIds || []).length){
+          const p = findPlayer(g.winnerIds[0]);
+          overlay = `<div class="winnerOverlay">${renderAvatar(p?.avatarId)}</div>`;
+        }
+      }
+
+      return `
+        <div class="card">
+          <div class="gameCard ${done ? "completed" : ""}">
+            <div class="gIconWrap">
+              ${icon}
+              ${overlay}
+            </div>
+            <div class="gMain">
+              <div class="gTop">
+                <p class="gName">${escapeHtml(g.name)}</p>
+                ${badge}
+              </div>
+              <p class="gDesc">${escapeHtml(g.desc || "—")}</p>
+              <div class="pMeta" style="margin-top:8px;">
+                <span class="stat">Golf: <strong>${g.golfStyle ? "On" : "Off"}</strong></span>
+                ${done ? `<span class="stat">Winner: <strong>${escapeHtml(winnerLabelForGame(g))}</strong></span>` : ``}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    $("#gamesList").innerHTML = state.games.length
+      ? list
+      : `<div class="card"><div class="cardInner"><div class="warn">No games yet. Add up to 10 games, then head to Enter Score.</div></div></div>`;
+  }
+
+  function winnerLabelForGame(g){
+    if(!g.completed) return "—";
+    if(g.tie){
+      const names = (g.winnerIds || []).map(pid => findPlayer(pid)?.name).filter(Boolean);
+      return names.length ? `${names.join(" + ")} (Tie)` : "Tie";
+    }
+    const p = findPlayer((g.winnerIds || [])[0]);
+    return p?.name || "—";
+  }
+
+  function renderScore(){
+    const empty = $("#scoreEmpty");
+    const controls = $("#scoreControls");
+
+    const missingPlayers = state.players.length === 0;
+    const missingGames = state.games.length === 0;
+
+    if(missingPlayers || missingGames){
+      controls.classList.add("hide");
+      empty.classList.remove("hide");
+      const msg = [
+        missingPlayers ? "Add at least 1 player." : null,
+        missingGames ? "Add at least 1 game." : null
+      ].filter(Boolean).join(" ");
+      empty.innerHTML = `You're almost there. ${escapeHtml(msg)}<div style="margin-top:10px;" class="btnRow">
+        <button class="btn teal" id="quickAddPlayer">Add Player</button>
+        <button class="btn primary" id="quickAddGame">Add Game</button>
+      </div>`;
+      $("#quickAddPlayer").onclick = openAddPlayer;
+      $("#quickAddGame").onclick = openAddGame;
+      return;
+    }
+
+    empty.classList.add("hide");
+    controls.classList.remove("hide");
+
+    const unplayed = unplayedGames();
+    if(!selectedGameId || !findGame(selectedGameId) || (findGame(selectedGameId)?.completed)){
+      selectedGameId = unplayed[0]?.id || null;
+    }
+
+    selGame.innerHTML = unplayed.length
+      ? unplayed.map(g => `<option value="${g.id}" ${g.id===selectedGameId ? "selected":""}>${escapeHtml(g.name)}</option>`).join("")
+      : `<option value="" selected>No unplayed games</option>`;
+
+    if(!unplayed.length){
+      $("#scoreHint").textContent = "All games completed. Check Home or History.";
+      $("#btnFinalize").disabled = true;
+      $("#btnFillZero").disabled = true;
+      golfSwitch.classList.remove("on");
+      $("#scoreRows").innerHTML = `<div class="warn">You’ve completed every game in the lineup. Want another game? Add one in Games.</div>`;
+      return;
+    }else{
+      $("#scoreHint").textContent = "Enter everyone’s score, then Finalize Game to lock it in.";
+      $("#btnFinalize").disabled = false;
+      $("#btnFillZero").disabled = false;
+    }
+
+    renderGolfSwitch();
+    renderScoreForm();
+  }
+
+  function renderScoreForm(){
+    const g = findGame(selectedGameId);
+    if(!g){
+      $("#scoreRows").innerHTML = `<div class="warn">Pick a game to enter scores.</div>`;
+      return;
+    }
+
+    const rows = state.players.map(p => `
+      <div class="scoreRow">
+        <div class="scoreLeft">
+          <div class="avatar">${renderAvatar(p.avatarId)}</div>
+          <div class="scoreName">${escapeHtml(p.name)}</div>
+        </div>
+        <div class="stepper" aria-label="Score stepper for ${escapeHtml(p.name)}">
+          <button class="stepBtn" data-step="-1" data-pid="${p.id}" aria-label="Decrease score">−</button>
+          <input class="scoreInput scoreInputHook" id="score_${p.id}" type="number" inputmode="numeric" min="0" step="1" value="0" aria-label="Score"/>
+          <button class="stepBtn" data-step="1" data-pid="${p.id}" aria-label="Increase score">+</button>
+        </div>
+      </div>
+    `).join("");
+
+    $("#scoreRows").innerHTML = rows;
+
+    $$(".stepBtn", $("#scoreRows")).forEach(btn => {
+      btn.addEventListener("click", () => {
+        const pid = btn.dataset.pid;
+        const step = parseInt(btn.dataset.step, 10);
+        const inp = $(`#score_${pid}`);
+        const cur = clampInt(parseInt(inp.value || "0", 10));
+        const next = clampInt(cur + step);
+        inp.value = String(next);
+        vibrate(6);
+      });
+    });
+
+    $$(".scoreInputHook", $("#scoreRows")).forEach(inp => {
+      inp.addEventListener("input", () => {
+        const n = clampInt(parseInt(inp.value || "0", 10));
+        if(String(n) !== inp.value) inp.value = String(n);
+      });
+      inp.addEventListener("blur", () => {
+        const n = clampInt(parseInt(inp.value || "0", 10));
+        inp.value = String(n);
+      });
+    });
+  }
+
+  function renderHistory(){
+    const btnUndo = $("#btnUndo");
+    const undoNote = $("#undoNote");
+    const acc = $("#historyAcc");
+
+    btnUndo.disabled = state.results.length === 0;
+    undoNote.textContent = state.results.length
+      ? `Undo is available for: ${findGame(state.results[state.results.length-1].gameId)?.name || "Last Game"}`
+      : "No games finalized yet.";
+
+    const items = state.results.slice().reverse().map((r, idx) => {
+      const g = findGame(r.gameId);
+      const title = g?.name || "Game";
+      const icon = renderGameIcon(g?.iconId || "dice");
+      const { winnerIds } = r;
+      const golf = !!r.golfStyle;
+
+      const winnerNames = (winnerIds || []).map(pid => findPlayer(pid)?.name).filter(Boolean);
+      const tie = (winnerIds || []).length > 1;
+
+      const sorted = sortGameLeaderboard(r.scoresByPlayerId || {}, golf);
+
+      const itemId = `acc_${idx}`;
+      return `
+        <div class="accItem" data-acc="${itemId}">
+          <button class="accBtn" aria-expanded="false">
+            <div class="accLeft">
+              <div class="gIconWrap" style="width:46px;height:46px;border-radius:16px;">
+                ${icon}
+              </div>
+              <div class="accTitleWrap">
+                <p class="accTitle">${escapeHtml(title)}</p>
+                <div class="accSub">
+                  <span class="stat">${trophySvg()} <strong>${escapeHtml(tie ? "Tie" : (winnerNames[0] || "—"))}</strong></span>
+                  <span class="stat">Golf: <strong>${golf ? "On" : "Off"}</strong></span>
+                  <span class="stat"><strong>${fmtTime(r.timestamp)}</strong></span>
+                </div>
+              </div>
+            </div>
+            <svg class="chev" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M6 9l6 6 6-6" stroke="rgba(255,255,255,.85)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          <div class="accPanel">
+            <div class="cards">
+              ${sorted.map((it, rank) => {
+                const p = findPlayer(it.pid);
+                const isWin = (winnerIds || []).includes(it.pid);
+                return `
+                  <div class="lbRow">
+                    <div class="row" style="gap:10px; min-width:0;">
+                      <div class="rank">${rank+1}</div>
+                      <div class="avatar">${renderAvatar(p?.avatarId)}</div>
+                      <div class="nameBlock">
+                        <div class="pName">${escapeHtml(p?.name || "Player")}</div>
+                        <div class="pMeta">
+                          <span class="stat">Score: <strong>${it.score}</strong></span>
+                          ${isWin ? `<span class="stat">${trophySvg()}<strong>${tie ? "Tie Win" : "Win"}</strong></span>` : ``}
+                        </div>
+                      </div>
+                    </div>
+                    <div class="points">${it.score}</div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    acc.innerHTML = items || `<div class="cardInner"><div class="warn">No completed games yet. Finalize a game in Enter Score to build history.</div></div>`;
+
+    $$(".accItem", acc).forEach(item => {
+      const btn = $(".accBtn", item);
+      btn.addEventListener("click", () => {
+        const open = item.classList.toggle("open");
+        btn.setAttribute("aria-expanded", open ? "true" : "false");
+        vibrate(6);
+      });
+    });
+  }
+
+  function maybeShowFirstRunWizard(){
+    if(modalBack.classList.contains("show")) return;
+    const needPlayers = state.players.length === 0;
+    const needGames = state.games.length === 0;
+
+    if(!needPlayers && !needGames) return;
+    if(currentTab !== "home") return;
+    if(state.players.length > 0 && state.games.length > 0) return;
+
+    if(state.players.length === 0 && state.games.length === 0){
+      openModal({
+        title: "Start Game Night",
+        bodyHTML: `
+          <div class="warn">
+            Let’s set up players and games so you can start scoring tonight.
+          </div>
+          <div style="height:12px"></div>
+          <div class="btnRow">
+            <button class="btn teal" id="wizPlayers">Add Players</button>
+            <button class="btn primary" id="wizGames">Add Games</button>
+          </div>
+          <div style="height:10px"></div>
+          <p class="note tiny">Add 1–5 players and 1–10 games. You can keep adding until you finalize the first game.</p>
+        `,
+        footHTML: `
+          <button class="btn ghost" id="wizLater">Not now</button>
+          <button class="btn primary" id="wizGoScore">Go to Enter</button>
+        `,
+        onOpen: () => {
+          $("#wizPlayers").onclick = () => { closeModal(); openAddPlayer(); };
+          $("#wizGames").onclick = () => { closeModal(); openAddGame(); };
+          $("#wizLater").onclick = closeModal;
+          $("#wizGoScore").onclick = () => { closeModal(); switchTab("score"); };
+        }
+      });
+    }
+  }
+
+  $("#btnModePoints").textContent = "Total Points";
+  $("#btnModeWins").textContent = "Wins First";
+
+  $("#btnGamesAdd").disabled = (state.games.length >= 10);
+  render();
+
+})();
+</script>
+
+<!--
+HOW TO USE (Quick)
+1) Save this file as: game-night.html
+2) Open it on your phone in Safari/Chrome (it saves automatically in your browser via localStorage)
+3) On Home, add Players (name + avatar) and add Games (name + description + icon)
+4) Go to Enter Score:
+   - Select an unplayed game
+   - Toggle “Golf Style” if lower score should win for that game
+   - Enter everyone’s score (0+), then Finalize Game
+5) Home shows the running leaderboard. Games shows completed status + winner overlay.
+6) History shows each completed game and lets you Undo the most recent one if you mis-entered.
+7) Use Export to back up the night; Import to restore; Reset to start a new game night.
+-->
+</body>
+</html>
